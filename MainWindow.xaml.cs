@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
+using VideoScreensaver;
 using WinForms = System.Windows.Forms;
 
 namespace VideoScreensaverBuilder;
@@ -175,7 +177,8 @@ public partial class MainWindow : Window
 
         try
         {
-            await Task.Run(() => BuildScreensaver(_videoPath!, _outputFolder!, outputName));
+            var settings = ReadSettings();
+            await Task.Run(() => BuildScreensaver(_videoPath!, _outputFolder!, outputName, settings));
 
             txtStatus.Text = "Build successful!";
             txtStatus.Foreground = System.Windows.Media.Brushes.LightGreen;
@@ -213,7 +216,22 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BuildScreensaver(string videoPath, string outputFolder, string outputName)
+    private ScreensaverSettings ReadSettings()
+    {
+        return new ScreensaverSettings
+        {
+            FitWholeVideo = rbFit.IsChecked == true,
+            PrimaryMonitorOnly = rbPrimaryOnly.IsChecked == true,
+            Muted = chkMute.IsChecked == true,
+            Volume = (int)sldVolume.Value,
+            CenterVideo = chkCenterVideo.IsChecked == true,
+            SharedPlayer = chkSharedPlayer.IsChecked == true,
+            DeleteTempVideoOnExit = chkDeleteTempVideo.IsChecked == true,
+            ExitOnAnyMonitor = chkExitOnAnyMonitor.IsChecked == true
+        };
+    }
+
+    private void BuildScreensaver(string videoPath, string outputFolder, string outputName, ScreensaverSettings settings)
     {
         string tempFolder = Path.Combine(Path.GetTempPath(), "VideoScreensaverBuild_" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tempFolder);
@@ -228,6 +246,7 @@ public partial class MainWindow : Window
             string resourcesFolder = Path.Combine(tempFolder, "Resources");
             Directory.CreateDirectory(resourcesFolder);
             File.Copy(videoPath, Path.Combine(resourcesFolder, "video.mp4"), true);
+            File.WriteAllText(Path.Combine(resourcesFolder, "settings.json"), JsonSerializer.Serialize(settings));
 
             UpdateStatus("Building screensaver (this may take a minute)...");
             string publishFolder = Path.Combine(tempFolder, "publish");

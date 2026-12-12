@@ -10,14 +10,26 @@ public partial class ScreensaverWindow : Window
     private readonly System.Drawing.Point _initialMousePosition;
     private readonly Screen _targetScreen;
     private readonly Action _exit;
+    private readonly bool _exitOnAnyMonitor;
 
-    public ScreensaverWindow(Screen screen, Action exit)
+    public bool IsPrimary { get; }
+
+    public ScreensaverWindow(Screen screen, ScreensaverSettings settings, Action exit)
     {
         InitializeComponent();
 
         _targetScreen = screen;
         _exit = exit;
+        _exitOnAnyMonitor = settings.ExitOnAnyMonitor;
         _initialMousePosition = GetMousePosition();
+        IsPrimary = screen.Primary;
+
+        VideoImage.Stretch = settings.FitWholeVideo ? Stretch.Uniform : Stretch.UniformToFill;
+        if (!settings.CenterVideo)
+        {
+            VideoImage.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+            VideoImage.VerticalAlignment = System.Windows.VerticalAlignment.Stretch;
+        }
 
         this.Left = screen.Bounds.Left;
         this.Top = screen.Bounds.Top;
@@ -46,6 +58,8 @@ public partial class ScreensaverWindow : Window
 
     private void Window_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        if (!_exitOnAnyMonitor && !IsPrimary) return;
+
         var currentPos = GetMousePosition();
 
         if (Math.Abs(currentPos.X - _initialMousePosition.X) > 15 ||

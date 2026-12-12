@@ -22,6 +22,9 @@
     <Page Remove="ScreensaverSource\**\*" />
     <None Remove="ScreensaverSource\**\*" />
 
+    <!-- Shared with the template so the settings.json the Builder writes always matches what it reads -->
+    <Compile Include="ScreensaverSource\ScreensaverSettings.cs" />
+
     <!-- Include screensaver source files as embedded resources -->
     <EmbeddedResource Include="ScreensaverSource\**\*" />
   </ItemGroup>

@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Media;
@@ -47,10 +48,12 @@ public class Program
 
     private static void RunScreensaver()
     {
+        var settings = LoadSettings();
+
         string videoPath;
         try
         {
-            videoPath = ExtractVideoToTemp();
+            videoPath = ExtractVideoToTemp(reuseExisting: !settings.DeleteTempVideoOnExit);
         }
         catch (Exception ex)
         {
@@ -60,26 +63,49 @@ public class Program
         }
 
         var app = new System.Windows.Application();
-
-        // One player for every screen: audio plays once and all monitors show the same frame.
-        var player = new MediaPlayer();
+        var players = new List<MediaPlayer>();
 
         void Exit()
         {
-            player.Close();
-            try
+            players.ForEach(player => player.Close());
+            if (settings.DeleteTempVideoOnExit)
             {
-                File.Delete(videoPath);
-            }
-            catch (IOException)
-            {
-                // Still locked: the next run overwrites the same path, so copies don't pile up.
+                try
+                {
+                    File.Delete(videoPath);
+                }
+                catch (IOException)
+                {
+                    // Still locked: the next run overwrites the same path, so copies don't pile up.
+                }
             }
             Environment.Exit(0);
         }
 
-        var windows = Screen.AllScreens.Select(screen => new ScreensaverWindow(screen, Exit)).ToList();
+        var windows = Screen.AllScreens.Select(screen => new ScreensaverWindow(screen, settings, Exit)).ToList();
+        var videoWindows = settings.PrimaryMonitorOnly ? windows.Where(window => window.IsPrimary).ToList() : windows;
 
+        if (settings.SharedPlayer)
+        {
+            players.Add(StartPlayer(videoPath, settings, videoWindows));
+        }
+        else
+        {
+            players.AddRange(videoWindows.Select(window => StartPlayer(videoPath, settings, [window])));
+        }
+
+        windows.ForEach(window => window.Show());
+        app.Run();
+    }
+
+    // A player drawn by several windows plays its audio once and shows them all the same frame.
+    private static MediaPlayer StartPlayer(string videoPath, ScreensaverSettings settings, List<ScreensaverWindow> windows)
+    {
+        var player = new MediaPlayer
+        {
+            IsMuted = settings.Muted,
+            Volume = settings.Volume / 100.0
+        };
         player.MediaOpened += (_, _) => windows.ForEach(window => window.ShowVideo(player));
         player.MediaEnded += (_, _) =>
         {
@@ -88,12 +114,21 @@ public class Program
         };
         player.Open(new Uri(videoPath));
         player.Play();
-
-        windows.ForEach(window => window.Show());
-        app.Run();
+        return player;
     }
 
-    private static string ExtractVideoToTemp()
+    private static ScreensaverSettings LoadSettings()
+    {
+        using var stream = Assembly.GetExecutingAssembly()
+            .GetManifestResourceStream("VideoScreensaver.Resources.settings.json");
+        if (stream == null)
+        {
+            return new ScreensaverSettings();
+        }
+        return JsonSerializer.Deserialize<ScreensaverSettings>(stream) ?? new ScreensaverSettings();
+    }
+
+    private static string ExtractVideoToTemp(bool reuseExisting)
     {
         // Stable per .scr (string.GetHashCode is randomized per process), so a leftover copy gets overwritten.
         var exePath = Environment.ProcessPath ?? "default";
@@ -107,6 +142,12 @@ public class Program
         if (stream == null)
         {
             throw new Exception("Embedded video not found.");
+        }
+
+        // Size check: a copy cut short by a killed run is extracted again.
+        if (reuseExisting && File.Exists(videoPath) && new FileInfo(videoPath).Length == stream.Length)
+        {
+            return videoPath;
         }
 
         using var fileStream = File.Create(videoPath);

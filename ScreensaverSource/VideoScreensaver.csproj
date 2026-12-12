@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\video.mp4" />
+    <EmbeddedResource Include="Resources\settings.json" />
   </ItemGroup>
 
 </Project>

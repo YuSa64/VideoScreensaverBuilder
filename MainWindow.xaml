@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Video Screensaver Builder"
         Width="500"
-        Height="360"
+        Height="550"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Background="#1e1e1e">
@@ -27,6 +27,15 @@
             <Setter Property="Padding" Value="16,8"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,20,0"/>
         </Style>
     </Window.Resources>
 
@@ -82,6 +91,53 @@
                      Text="Select output folder..."/>
             <Button x:Name="btnOutputBrowse" Grid.Column="2" Content="Browse..."
                     Click="btnOutputBrowse_Click" Width="100"/>
+        </Grid>
+
+        <!-- Options -->
+        <Grid Grid.Row="7" Margin="0,20,0,0" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Fill:"/>
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton x:Name="rbFill" GroupName="Fill" Content="Fill screen (crop)" IsChecked="True"/>
+                <RadioButton x:Name="rbFit" GroupName="Fill" Content="Show whole video"/>
+            </StackPanel>
+
+            <TextBlock Grid.Row="1" Text="Monitors:" Margin="0,12,0,0"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0" VerticalAlignment="Center">
+                <RadioButton x:Name="rbAllMonitors" GroupName="Monitors" Content="All monitors" IsChecked="True"/>
+                <RadioButton x:Name="rbPrimaryOnly" GroupName="Monitors" Content="Primary only"/>
+            </StackPanel>
+
+            <TextBlock Grid.Row="2" Text="Audio:" Margin="0,12,0,0" VerticalAlignment="Center"/>
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
+                <CheckBox x:Name="chkMute" Content="Mute" Margin="0,0,20,0" VerticalAlignment="Center"/>
+                <TextBlock Text="Volume" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <Slider x:Name="sldVolume" Minimum="0" Maximum="100" Value="50" Width="150"
+                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Value, ElementName=sldVolume}" FontSize="13" Margin="10,0,0,0"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock Grid.Row="3" Text="Fixes:" Margin="0,12,0,0"/>
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,12,0,0">
+                <CheckBox x:Name="chkCenterVideo" Content="Center video on portrait monitors" IsChecked="True"/>
+                <CheckBox x:Name="chkSharedPlayer" Content="One shared player (audio once, monitors in sync)"
+                          IsChecked="True" Margin="0,6,0,0"/>
+                <CheckBox x:Name="chkDeleteTempVideo" Content="Delete extracted video on exit (off: keep and reuse)"
+                          IsChecked="True" Margin="0,6,0,0"/>
+                <CheckBox x:Name="chkExitOnAnyMonitor" Content="Exit on mouse move over any monitor"
+                          IsChecked="True" Margin="0,6,0,0"/>
+            </StackPanel>
         </Grid>
 
         <!-- Status -->
