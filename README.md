@@ -1,3 +1,15 @@
+> **Fork of [ControlOverflow/VideoScreensaverBuilder](https://github.com/ControlOverflow/VideoScreensaverBuilder) with multi-monitor fixes and Builder options.**
+>
+> **Fixes** (each one can be turned off in the Builder)
+> - **Portrait monitors:** the video is centered. WPF top-left-aligns `Stretch` content that overflows, so a 16:9 video on a 9:16 screen stuck to the left edge.
+> - **Audio and sync:** one shared `MediaPlayer` drives every screen through `VideoDrawing`. Audio plays once instead of once per monitor, and every monitor shows the same frame from a single decode.
+> - **Temp file cleanup:** the extracted video gets a stable name and is deleted on exit. The original named it with `string.GetHashCode()` (randomized per process in .NET), and its cleanup never ran because the app exits through `Environment.Exit`, so copies could pile up in `%TEMP%`.
+> - **Exit on any monitor:** moving the mouse over any monitor exits, not only over the primary one.
+>
+> **New Builder options:** fill mode (fill the screen and crop, or show the whole video), monitors (all, or primary only), mute and volume.
+>
+> Download the single-file `VideoScreensaverBuilder.exe` from [Releases](../../releases). Building a `.scr` still needs the .NET 8 SDK.
+
 # Video Screensaver Builder
 
 A Windows tool to create custom video screensavers. Generate a single `.scr` file with your video embedded - no dependencies required.
