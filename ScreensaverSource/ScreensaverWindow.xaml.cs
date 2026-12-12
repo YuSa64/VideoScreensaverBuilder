@@ -1,33 +1,23 @@
-using System.IO;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Forms;
+using System.Windows.Media;
 
 namespace VideoScreensaver;
 
 public partial class ScreensaverWindow : Window
 {
-    private System.Drawing.Point _initialMousePosition;
-    private bool _isInitialized = false;
-    private readonly string _tempVideoPath;
+    private readonly System.Drawing.Point _initialMousePosition;
     private readonly Screen _targetScreen;
-    private readonly bool _isPrimary;
+    private readonly Action _exit;
 
-    public ScreensaverWindow() : this(Screen.PrimaryScreen!, true)
-    {
-    }
-
-    public ScreensaverWindow(Screen screen, bool isPrimary)
+    public ScreensaverWindow(Screen screen, Action exit)
     {
         InitializeComponent();
 
         _targetScreen = screen;
-        _isPrimary = isPrimary;
-
-        var exePath = Environment.ProcessPath ?? "default";
-        var hash = exePath.GetHashCode().ToString("X8");
-        _tempVideoPath = Path.Combine(Path.GetTempPath(), $"videoscreensaver_{hash}.mp4");
+        _exit = exit;
+        _initialMousePosition = GetMousePosition();
 
         this.Left = screen.Bounds.Left;
         this.Top = screen.Bounds.Top;
@@ -35,60 +25,18 @@ public partial class ScreensaverWindow : Window
         this.Height = screen.Bounds.Height;
         this.WindowState = WindowState.Normal;
 
-        this.Loaded += Window_Loaded;
         this.KeyDown += Window_KeyDown;
         this.MouseMove += Window_MouseMove;
         this.MouseDown += Window_MouseDown;
     }
 
-    private void Window_Loaded(object sender, RoutedEventArgs e)
+    public void ShowVideo(MediaPlayer player)
     {
-        try
+        VideoImage.Source = new DrawingImage(new VideoDrawing
         {
-            ExtractVideoToTemp();
-            VideoPlayer.Source = new Uri(_tempVideoPath);
-            VideoPlayer.Play();
-
-            if (_isPrimary)
-            {
-                _initialMousePosition = GetMousePosition();
-                _isInitialized = true;
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show($"Error loading video: {ex.Message}", "Error",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-            Close();
-        }
-    }
-
-    private void ExtractVideoToTemp()
-    {
-        if (File.Exists(_tempVideoPath))
-        {
-            var fileInfo = new FileInfo(_tempVideoPath);
-            if (fileInfo.Length > 0)
-                return;
-        }
-
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = "VideoScreensaver.Resources.video.mp4";
-
-        using var stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream == null)
-        {
-            throw new Exception("Embedded video not found.");
-        }
-
-        using var fileStream = File.Create(_tempVideoPath);
-        stream.CopyTo(fileStream);
-    }
-
-    private void VideoPlayer_MediaEnded(object sender, RoutedEventArgs e)
-    {
-        VideoPlayer.Position = TimeSpan.Zero;
-        VideoPlayer.Play();
+            Player = player,
+            Rect = new Rect(0, 0, player.NaturalVideoWidth, player.NaturalVideoHeight)
+        });
     }
 
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -98,8 +46,6 @@ public partial class ScreensaverWindow : Window
 
     private void Window_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!_isInitialized || !_isPrimary) return;
-
         var currentPos = GetMousePosition();
 
         if (Math.Abs(currentPos.X - _initialMousePosition.X) > 15 ||
@@ -121,23 +67,6 @@ public partial class ScreensaverWindow : Window
 
     private void ExitScreensaver()
     {
-        Environment.Exit(0);
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        try
-        {
-            VideoPlayer.Stop();
-            VideoPlayer.Source = null;
-
-            if (_isPrimary && File.Exists(_tempVideoPath))
-            {
-                File.Delete(_tempVideoPath);
-            }
-        }
-        catch { }
-
-        base.OnClosed(e);
+        _exit();
     }
 }

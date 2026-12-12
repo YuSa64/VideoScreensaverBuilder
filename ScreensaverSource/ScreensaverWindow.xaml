@@ -11,10 +11,10 @@
         Cursor="None">
 
     <Grid Background="Black">
-        <MediaElement x:Name="VideoPlayer"
-                      LoadedBehavior="Manual"
-                      UnloadedBehavior="Stop"
-                      Stretch="UniformToFill"
-                      MediaEnded="VideoPlayer_MediaEnded" />
+        <!-- Center, not the default Stretch: WPF top/left-aligns Stretch content that overflows (portrait screens). -->
+        <Image x:Name="VideoImage"
+               Stretch="UniformToFill"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center" />
     </Grid>
 </Window>
